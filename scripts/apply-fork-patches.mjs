@@ -232,4 +232,24 @@ editFile("scripts/build-cli-archive.ts", [
   ],
 ]);
 
+// The Intel desktop build runs on GitHub's macos-15-intel runner, whose Xcode
+// lacks the macOS 26 Speech SDK needed to compile the Apple Speech helper.
+// AppleSpeech already gates the helper on Darwin 25 (macOS 26), so skip the
+// helper for x64 packaging instead of failing the whole app build.
+editFile("apps/desktop/scripts/build-apple-speech.mjs", [
+  [
+    "skip missing Xcode 26 Speech helper for x64",
+    [
+      "      if (required)",
+      '        throw new Error("Building the Apple Speech helper requires Xcode 26 or later.", { cause });',
+    ].join("\n"),
+    [
+      "      // The x64 build host has Xcode 15/16 without the macOS 26 Speech SDK;",
+      "      // the helper is only loaded on macOS 26 anyway, so omit it on x64.",
+      '      if (required && values.arch !== "x64")',
+      '        throw new Error("Building the Apple Speech helper requires Xcode 26 or later.", { cause });',
+    ].join("\n"),
+  ],
+]);
+
 console.log("Intel macOS fork patches applied.");
