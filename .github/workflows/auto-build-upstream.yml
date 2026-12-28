@@ -112,7 +112,7 @@ jobs:
           git fetch --no-tags --depth=1 upstream "+refs/tags/${TAG}:refs/tags/${TAG}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "sync/${TAG}" "refs/tags/${TAG}"
+          git checkout --detach "refs/tags/${TAG}"
           # GITHUB_TOKEN may not create or update workflow files. Carry the
           # default branch's workflow files verbatim; upstream's workflow edits
           # are not needed to build this fork.
@@ -123,8 +123,12 @@ jobs:
           # moved one, so a sync never silently drops a patch.
           node scripts/apply-fork-patches.mjs
           git add -A
-          git commit -m "Apply Intel macOS fork patches to ${TAG}"
-          git push --force origin "sync/${TAG}"
+          # The upstream tag was fetched shallowly, so its commit object is not
+          # available to GitHub's index-pack. Build the sync branch as a root
+          # commit containing the patched tree; only the tree is ever built.
+          tree="$(git write-tree)"
+          commit="$(git commit-tree "$tree" -m "Apply Intel macOS fork patches to ${TAG}")"
+          git push --force origin "${commit}:refs/heads/sync/${TAG}"
 
       - name: Dispatch Intel builds
         shell: bash
